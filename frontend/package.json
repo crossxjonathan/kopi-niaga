@@ -1,0 +1,6 @@
+{
+  "name":"kopi-niaga-frontend","private":true,"version":"1.0.0","type":"module",
+  "scripts":{"dev":"vite","build":"tsc -b && vite build","preview":"vite preview"},
+  "dependencies":{"@tanstack/react-query":"^5.74.4","axios":"^1.8.4","react":"^19.0.0","react-dom":"^19.0.0","react-router-dom":"^7.5.0"},
+  "devDependencies":{"@types/react":"^19.0.10","@types/react-dom":"^19.0.4","@vitejs/plugin-react":"^4.4.1","sass":"^1.86.3","typescript":"~5.7.2","vite":"^6.2.6"}
+}
