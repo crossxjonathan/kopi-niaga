@@ -1,66 +1,327 @@
-import {useEffect,useState} from 'react'; import {NavLink,Route,Routes,useNavigate} from 'react-router-dom'; import {useQuery,useQueryClient} from '@tanstack/react-query'; import {api} from './api'; import type {User,Product,Partner,Transaction} from './types';
-const money=(v:number)=>'Rp '+Number(v||0).toLocaleString('id-ID'); const date=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
-function Login({onLogin}:{onLogin:(u:User)=>void}) {
-  const [register,setRegister]=useState(false);
-  const [nama,setNama]=useState('');
-  const [username,U]=useState('');
-  const [password,P]=useState('');
-  const [confirmation,setConfirmation]=useState('');
-  const [showPassword,setShowPassword]=useState(false);
-  const [error,E]=useState('');
-  const [success,setSuccess]=useState('');
-  const [busy,setBusy]=useState(false);
-  function switchMode(next:boolean) {
-    setRegister(next); E(''); setSuccess(''); P(''); setConfirmation(''); setShowPassword(false);
+import { useEffect, useState } from "react";
+import {
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { api } from "./api";
+import type { User } from "./types";
+import { Dashboard } from "./Dashboard";
+import { Master } from "./Master";
+import { Transactions } from "./Transactions";
+function Login({ onLogin }: { onLogin: (u: User) => void }) {
+  const [register, setRegister] = useState(false);
+  const [nama, setNama] = useState("");
+  const [username, U] = useState("");
+  const [password, P] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, E] = useState("");
+  const [success, setSuccess] = useState("");
+  const [busy, setBusy] = useState(false);
+  function switchMode(next: boolean) {
+    setRegister(next);
+    E("");
+    setSuccess("");
+    P("");
+    setConfirmation("");
+    setShowPassword(false);
   }
-  async function submit(e:React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if(busy)return;
-    E('');setSuccess('');
-    if(register && (!nama.trim() || username.trim().length<3)) {
-      E('Nama wajib diisi dan username minimal 3 karakter.');return;
+    if (busy) return;
+    E("");
+    setSuccess("");
+    if (register && (!nama.trim() || username.trim().length < 3)) {
+      E("Nama wajib diisi dan username minimal 3 karakter.");
+      return;
     }
-    if(register && (password.length<8 || password!==confirmation)) {
-      E(password.length<8?'Password minimal 8 karakter.':'Konfirmasi password tidak sama.');return;
+    if (register && (password.length < 8 || password !== confirmation)) {
+      E(
+        password.length < 8
+          ? "Password minimal 8 karakter."
+          : "Konfirmasi password tidak sama.",
+      );
+      return;
     }
     setBusy(true);
     try {
-      if(register) {
-        await api.post('/auth/register',{nama:nama.trim(),username:username.trim(),password});
-        U(username.trim());switchMode(false);setNama('');
-        setSuccess('Akun berhasil dibuat. Silakan masuk dengan username dan password baru.');
+      if (register) {
+        await api.post("/auth/register", {
+          nama: nama.trim(),
+          username: username.trim(),
+          password,
+        });
+        U(username.trim());
+        switchMode(false);
+        setNama("");
+        setSuccess(
+          "Akun berhasil dibuat. Silakan masuk dengan username dan password baru.",
+        );
       } else {
-        const {data}=await api.post('/auth/login',{username:username.trim(),password});
-        localStorage.setItem('kn_token',data.access_token);
-        localStorage.setItem('kn_user',JSON.stringify(data.user));
+        const { data } = await api.post("/auth/login", {
+          username: username.trim(),
+          password,
+        });
+        localStorage.setItem("kn_token", data.access_token);
+        localStorage.setItem("kn_user", JSON.stringify(data.user));
         onLogin(data.user);
       }
-    } catch(err:any) {
-      const status=err.response?.status;
-      const detail=err.response?.data?.detail;
-      E(typeof detail==='string'?detail:status===422?'Periksa kembali data yang diisi.':!status?'Tidak dapat terhubung ke server.':register?'Pendaftaran gagal. Coba lagi.':'Gagal masuk. Coba lagi.');
-    } finally {setBusy(false);}
+    } catch (err: any) {
+      const status = err.response?.status;
+      const detail = err.response?.data?.detail;
+      E(
+        typeof detail === "string"
+          ? detail
+          : status === 422
+            ? "Periksa kembali data yang diisi."
+            : !status
+              ? "Tidak dapat terhubung ke server."
+              : register
+                ? "Pendaftaran gagal. Coba lagi."
+                : "Gagal masuk. Coba lagi.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
-  return <div className="login">
-    <section className="hero"><b className="brand">Kopi Niaga</b><h1>Dari kebun ke pabrik, tercatat rapi.</h1><div className="flow"><span>Beli dari kebun</span>→<span>Stok kopi</span>→<span>Jual ke pabrik</span></div></section>
-    <section className="loginbox"><form onSubmit={submit}>
-      <h2>{register?'Daftar akun':'Masuk'}</h2>
-      <p className="muted">{register?'Buat akun untuk menggunakan Kopi Niaga.':'Masuk untuk mengelola pembelian, stok, dan penjualan.'}</p>
-      {register&&<label>Nama lengkap<input value={nama} onChange={e=>setNama(e.target.value)} required maxLength={100} autoComplete="name" disabled={busy}/></label>}
-      <label>Username<input value={username} onChange={e=>U(e.target.value)} required minLength={register?3:undefined} maxLength={register?50:undefined} autoComplete="username" disabled={busy}/></label>
-      <label>Password<input type={showPassword?'text':'password'} value={password} onChange={e=>P(e.target.value)} required minLength={register?8:undefined} maxLength={register?128:undefined} autoComplete={register?'new-password':'current-password'} disabled={busy}/></label>
-      {register&&<label>Konfirmasi password<input type={showPassword?'text':'password'} value={confirmation} onChange={e=>setConfirmation(e.target.value)} required minLength={8} maxLength={128} autoComplete="new-password" disabled={busy}/></label>}
-      <label className="auth-show"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)}/> Tampilkan password</label>
-      {error&&<p className="error" role="alert">{error}</p>}
-      {success&&<p className="auth-success" role="status">{success}</p>}
-      <button className="primary full" disabled={busy}>{busy?'Memproses…':register?'Daftar':'Masuk'}</button>
-      {(register || import.meta.env.DEV)&&<div className="auth-switch"><span>{register?'Sudah punya akun?':'Belum punya akun?'}</span><button type="button" className="full" onClick={()=>switchMode(!register)} disabled={busy}>{register?'Kembali ke Login':'Register / Daftar'}</button></div>}
-    </form></section>
-  </div>;
+  return (
+    <div className="login">
+      <section className="hero">
+        <b className="brand">Kopi Niaga</b>
+        <h1>Dari kebun ke pabrik, tercatat rapi.</h1>
+        <div className="flow">
+          <span>Beli dari kebun</span>→<span>Stok kopi</span>→
+          <span>Jual ke pabrik</span>
+        </div>
+      </section>
+      <section className="loginbox">
+        <form onSubmit={submit}>
+          <h2>{register ? "Daftar akun" : "Masuk"}</h2>
+          <p className="muted">
+            {register
+              ? "Buat akun untuk menggunakan Kopi Niaga."
+              : "Masuk untuk mengelola pembelian, stok, dan penjualan."}
+          </p>
+          {register && (
+            <label>
+              Nama lengkap
+              <input
+                value={nama}
+                onChange={(e) => setNama(e.target.value)}
+                required
+                maxLength={100}
+                autoComplete="name"
+                disabled={busy}
+              />
+            </label>
+          )}
+          <label>
+            Username
+            <input
+              value={username}
+              onChange={(e) => U(e.target.value)}
+              required
+              minLength={register ? 3 : undefined}
+              maxLength={register ? 50 : undefined}
+              autoComplete="username"
+              disabled={busy}
+            />
+          </label>
+          <label>
+            Password
+            <input
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => P(e.target.value)}
+              required
+              minLength={register ? 8 : undefined}
+              maxLength={register ? 128 : undefined}
+              autoComplete={register ? "new-password" : "current-password"}
+              disabled={busy}
+            />
+          </label>
+          {register && (
+            <label>
+              Konfirmasi password
+              <input
+                type={showPassword ? "text" : "password"}
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                disabled={busy}
+              />
+            </label>
+          )}
+          <label className="auth-show">
+            <input
+              type="checkbox"
+              checked={showPassword}
+              onChange={(e) => setShowPassword(e.target.checked)}
+            />{" "}
+            Tampilkan password
+          </label>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {success && (
+            <p className="auth-success" role="status">
+              {success}
+            </p>
+          )}
+          <button className="primary full" disabled={busy}>
+            {busy ? "Memproses…" : register ? "Daftar" : "Masuk"}
+          </button>
+          {(register || import.meta.env.DEV) && (
+            <div className="auth-switch">
+              <span>
+                {register ? "Sudah punya akun?" : "Belum punya akun?"}
+              </span>
+              <button
+                type="button"
+                className="full"
+                onClick={() => switchMode(!register)}
+                disabled={busy}
+              >
+                {register ? "Kembali ke masuk" : "Daftar akun"}
+              </button>
+            </div>
+          )}
+        </form>
+      </section>
+    </div>
+  );
 }
-function App(){const [user,setUser]=useState<User|null>(()=>{try{return JSON.parse(localStorage.getItem('kn_user')||'null')}catch{return null}});const [ready,setReady]=useState(false);const nav=useNavigate();useEffect(()=>{if(user)setReady(true);else setReady(true)},[user]);function logout(){localStorage.clear();setUser(null);nav('/')}if(!ready)return null;if(!user)return <Login onLogin={u=>{setUser(u);nav('/')}}/>;return <div className="app"><aside className="side"><div className="brand">Kopi Niaga<small>Jual beli biji kopi</small></div><p className="group">Ringkasan</p><NavLink to="/" end className="nav">▦　Dashboard</NavLink><p className="group">Transaksi</p><NavLink to="/pembelian" className="nav">▤　Pembelian</NavLink><NavLink to="/penjualan" className="nav">▤　Penjualan</NavLink><p className="group">Data master</p><NavLink to="/produk" className="nav">◆　Produk Kopi</NavLink><NavLink to="/kebun" className="nav">◆　Pemilik Kebun</NavLink><NavLink to="/pabrik" className="nav">◆　Pabrik</NavLink>{user.role==='admin'&&<NavLink to="/pengguna" className="nav">◆　Pengguna</NavLink>}</aside><main className="main"><header className="top"><div><strong>{user.nama}</strong><small> · {user.role}</small></div><button onClick={logout}>Keluar</button></header><Routes><Route path="/" element={<Dashboard/>}/><Route path="/produk" element={<Master kind="produk"/>}/><Route path="/kebun" element={<Master kind="kebun"/>}/><Route path="/pabrik" element={<Master kind="pabrik"/>}/>{user.role==='admin'&&<Route path="/pengguna" element={<Master kind="users"/>}/>}<Route path="/pembelian" element={<Transactions kind="pembelian"/>}/><Route path="/penjualan" element={<Transactions kind="penjualan"/>}/></Routes></main></div>}
-function Dashboard(){const {data,isLoading}=useQuery({queryKey:['dashboard'],queryFn:async()=>(await api.get('/dashboard')).data});if(isLoading)return <p>Memuat dashboard…</p>;return <><Heading title="Dashboard" sub="Ringkasan stok dan transaksi terbaru."/><section className="cards">{[['Total stok',`${Number(data.total_stok).toLocaleString('id-ID')} kg`],['Total pembelian',money(data.total_pembelian)],['Total penjualan',money(data.total_penjualan)],['Selisih jual – beli',money(data.selisih)]].map(([l,v],i)=><article className={`card c${i}`} key={l}><small>{l}</small><strong>{v}</strong></article>)}</section><section className="panel"><h2>Stok per produk</h2>{data.produk.map((p:Product)=><div className="stock" key={p.id_produk}><div><span>{p.nama_produk}</span><b>{p.stok} kg</b></div><div className="track"><i style={{width:`${Math.min(100,p.stok/10)}%`}}/></div></div>)}</section></>}
-function Heading({title,sub}:{title:string;sub:string}){return <div className="heading"><h1>{title}</h1><p>{sub}</p></div>}
-function Master({kind}:{kind:string}){const qc=useQueryClient();const [q,Q]=useState('');const [form,F]=useState<any>(null);const config:any={produk:{title:'Produk Kopi',url:'/produk',fields:[['nama_produk','Nama produk','text'],['jenis_kopi','Jenis kopi','select'],['harga_beli','Harga beli / kg','number'],['harga_jual','Harga jual / kg','number'],['stok','Stok (kg)','number']]},kebun:{title:'Pemilik Kebun',url:'/kebun',fields:[['nama','Nama','text'],['nama_kebun','Nama kebun','text'],['telepon','Telepon','text'],['alamat','Alamat','text']]},pabrik:{title:'Pabrik',url:'/pabrik',fields:[['nama','Nama pabrik','text'],['telepon','Telepon','text'],['email','Email','email'],['alamat','Alamat','text']]},users:{title:'Pengguna',url:'/users',fields:[['nama','Nama','text'],['username','Username','text'],['password','Password','password'],['role','Peran','select']]}};const c=config[kind];const {data=[],isLoading}=useQuery({queryKey:[kind],queryFn:async()=>(await api.get(c.url)).data});const rows=data.filter((x:any)=>JSON.stringify(x).toLowerCase().includes(q.toLowerCase()));async function save(e:React.FormEvent){e.preventDefault();const payload={...form};if(kind==='users'&&form.id_user){if(!payload.password)delete payload.password;await api.put(`/users/${form.id_user}`,payload)}else if(kind==='users')await api.post(c.url,payload);else if(form[c.fields[0][0]+'_id']){}else if(form.id)await api.put(`${c.url}/${form.id}`,payload);else await api.post(c.url,payload);F(null);qc.invalidateQueries({queryKey:[kind]});}async function remove(id:number){if(!confirm('Hapus data ini?'))return;await api.delete(`${c.url}/${id}`);qc.invalidateQueries({queryKey:[kind]})}return <><Heading title={c.title} sub="Kelola data master Kopi Niaga."/><div className="toolbar"><input placeholder={`Cari ${c.title.toLowerCase()}…`} value={q} onChange={e=>Q(e.target.value)}/><button className="primary" onClick={()=>F({})}>Tambah {c.title}</button></div><div className="tablewrap"><table><thead><tr>{c.fields.filter((f:any)=>f[0]!=='password').map((f:any)=><th key={f[0]}>{f[1]}</th>)}<th>Aksi</th></tr></thead><tbody>{isLoading?<tr><td>Memuat…</td></tr>:rows.map((r:any)=><tr key={r.id_produk||r.id_pabrik||r.id_pemilik_kebun||r.id_user}>{c.fields.filter((f:any)=>f[0]!=='password').map((f:any)=><td key={f[0]}>{r[f[0]]}</td>)}<td><button onClick={()=>F({...r,id:r.id_produk||r.id_pabrik||r.id_pemilik_kebun||r.id_user})}>Ubah</button> <button className="danger" onClick={()=>remove(r.id_produk||r.id_pabrik||r.id_pemilik_kebun||r.id_user)}>Hapus</button></td></tr>)}</tbody></table></div>{form&&<div className="overlay"><form className="dialog" onSubmit={save}><h2>{form.id?'Ubah':'Tambah'} {c.title}</h2>{c.fields.map((f:any)=><label key={f[0]}>{f[1]}{f[2]==='select'?<select value={form[f[0]]||''} onChange={e=>F({...form,[f[0]]:e.target.value})}><option value="">Pilih</option>{(f[0]==='jenis_kopi'?['Arabika','Robusta','Liberika','Excelsa']:['admin','staf']).map((v:string)=><option>{v}</option>)}</select>:<input type={f[2]} required={f[0]!=='password'||!form.id} value={form[f[0]]??''} onChange={e=>F({...form,[f[0]]:f[2]==='number'?Number(e.target.value):e.target.value})}/>}</label>)}<div className="actions"><button type="button" onClick={()=>F(null)}>Batal</button><button className="primary">Simpan</button></div></form></div>}</>}
-function Transactions({kind}:{kind:'pembelian'|'penjualan'}){const qc=useQueryClient();const [form,F]=useState<any>(null);const {data:rows=[],isLoading}=useQuery({queryKey:[kind],queryFn:async()=>(await api.get('/'+kind)).data});const {data:partners=[]}=useQuery({queryKey:[kind==='pembelian'?'kebun':'pabrik'],queryFn:async()=>(await api.get(kind==='pembelian'?'/kebun':'/pabrik')).data});const {data:products=[]}=useQuery({queryKey:['produk'],queryFn:async()=>(await api.get('/produk')).data});const buy=kind==='pembelian';function fresh(){F({party:'',tanggal:new Date().toISOString().slice(0,10),metode_pembayaran:'Transfer',items:[{id_produk:'',jumlah_kg:1,harga_per_kg:0}]})}function change(i:number,key:string,value:any){F((old:any)=>({...old,items:old.items.map((x:any,n:number)=>n===i?{...x,[key]:value}:x)}))}async function save(e:React.FormEvent){e.preventDefault();const payload={[buy?'id_pemilik_kebun':'id_pabrik']:Number(form.party),tanggal:form.tanggal,...(!buy?{metode_pembayaran:form.metode_pembayaran}:{}),items:form.items.map((x:any)=>({...x,id_produk:Number(x.id_produk),jumlah_kg:Number(x.jumlah_kg),harga_per_kg:Number(x.harga_per_kg)}))};if(form.id)await api.put(`/${kind}/${form.id}`,payload);else await api.post('/'+kind,payload);F(null);qc.invalidateQueries();}async function del(id:number){if(confirm('Hapus transaksi? Stok akan disesuaikan otomatis.')){await api.delete(`/${kind}/${id}`);qc.invalidateQueries()}}return <><Heading title={buy?'Pembelian':'Penjualan'} sub={buy?'Kopi yang dibeli dari pemilik kebun. Stok bertambah.':'Kopi yang dijual ke pabrik. Stok berkurang.'}/><div className="toolbar"><span/><button className={buy?'green':'blue'} onClick={fresh}>Catat {kind}</button></div><div className="tablewrap"><table><thead><tr><th>No.</th><th>Tanggal</th><th>{buy?'Pemilik kebun':'Pabrik'}</th>{!buy&&<th>Pembayaran</th>}<th>Subtotal</th><th>Aksi</th></tr></thead><tbody>{isLoading?'Memuat…':rows.map((r:Transaction)=>{const id=buy?r.id_pembelian!:r.id_penjualan!;const partner=partners.find((p:Partner)=>p.id_pemilik_kebun===r.id_pemilik_kebun||p.id_pabrik===r.id_pabrik);return <tr key={id}><td><b>{buy?'PB-':'PJ-'}{String(id).padStart(3,'0')}</b></td><td>{date(r.tanggal)}</td><td>{partner?.nama||'—'}</td>{!buy&&<td>{r.metode_pembayaran}</td>}<td>{money(r.sub_total)}</td><td><button onClick={()=>F({id,party:buy?r.id_pemilik_kebun:r.id_pabrik,tanggal:r.tanggal,metode_pembayaran:r.metode_pembayaran,items:r.details.map(d=>({...d}))})}>Ubah</button> <button className="danger" onClick={()=>del(id)}>Hapus</button></td></tr>})}</tbody></table></div>{form&&<div className="overlay"><form className="dialog wide" onSubmit={save}><h2>{form.id?'Ubah':'Catat'} {kind}</h2><label>{buy?'Pemilik kebun':'Pabrik'}<select required value={form.party} onChange={e=>F({...form,party:e.target.value})}><option value="">Pilih mitra</option>{partners.map((p:Partner)=><option value={buy?p.id_pemilik_kebun:p.id_pabrik}>{p.nama}</option>)}</select></label><label>Tanggal<input type="date" value={form.tanggal} onChange={e=>F({...form,tanggal:e.target.value})}/></label>{!buy&&<label>Metode pembayaran<select value={form.metode_pembayaran} onChange={e=>F({...form,metode_pembayaran:e.target.value})}>{['Transfer','Tunai','Tempo 30 hari'].map(x=><option>{x}</option>)}</select></label>}<h3>Produk</h3>{form.items.map((it:any,i:number)=><div className="itemrow" key={i}><select required value={it.id_produk} onChange={e=>{const p=products.find((x:Product)=>x.id_produk===Number(e.target.value));change(i,'id_produk',e.target.value);change(i,'harga_per_kg',p?(buy?p.harga_beli:p.harga_jual):0)}}><option value="">Pilih produk</option>{products.map((p:Product)=><option value={p.id_produk}>{p.nama_produk} · stok {p.stok} kg</option>)}</select><input aria-label="Jumlah kg" type="number" min=".001" step=".001" value={it.jumlah_kg} onChange={e=>change(i,'jumlah_kg',e.target.value)}/><input aria-label="Harga per kg" type="number" min="0" value={it.harga_per_kg} onChange={e=>change(i,'harga_per_kg',e.target.value)}/><button type="button" onClick={()=>F({...form,items:form.items.filter((_:any,n:number)=>n!==i)})} disabled={form.items.length===1}>×</button></div>)}<button type="button" onClick={()=>F({...form,items:[...form.items,{id_produk:'',jumlah_kg:1,harga_per_kg:0}]})}>+ Tambah produk</button><div className="sum"><b>Subtotal</b><b>{money(form.items.reduce((s:number,x:any)=>s+Number(x.jumlah_kg)*Number(x.harga_per_kg),0))}</b></div><div className="actions"><button type="button" onClick={()=>F(null)}>Batal</button><button className={buy?'green':'blue'}>Simpan</button></div></form></div>}</>}
-export default App;
+
+const menus = [
+  ["Ringkasan", [["/", "Dashboard", "neutral"]]],
+  [
+    "Transaksi",
+    [
+      ["/pembelian", "Pembelian", "buy"],
+      ["/penjualan", "Penjualan", "sell"],
+    ],
+  ],
+  [
+    "Data master",
+    [
+      ["/produk", "Produk Kopi", "master"],
+      ["/kebun", "Pemilik Kebun", "master"],
+      ["/pabrik", "Pabrik", "master"],
+      ["/pengguna", "Pengguna", "user"],
+    ],
+  ],
+] as const;
+
+export default function App() {
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      return (
+        localStorage.getItem("kn_token") &&
+        JSON.parse(localStorage.getItem("kn_user") || "null")
+      );
+    } catch {
+      return null;
+    }
+  });
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  useEffect(() => {
+    function reset() {
+      qc.clear();
+      setUser(null);
+      nav("/", { replace: true });
+    }
+    window.addEventListener("kn-logout", reset);
+    return () => window.removeEventListener("kn-logout", reset);
+  }, [nav, qc]);
+  function logout() {
+    localStorage.removeItem("kn_token");
+    localStorage.removeItem("kn_user");
+    window.dispatchEvent(new Event("kn-logout"));
+  }
+  if (!user)
+    return (
+      <Login
+        onLogin={(u) => {
+          qc.clear();
+          setUser(u);
+          nav("/");
+        }}
+      />
+    );
+  return (
+    <div className="app">
+      <aside className="side">
+        <div className="brand">
+          Kopi Niaga<small>Jual beli biji kopi</small>
+        </div>
+        {menus.map(([group, links]) => (
+          <div className="navgroup" key={group}>
+            <p className="group">{group}</p>
+            {links
+              .filter(([path]) => path != "/pengguna" || user.role === "admin")
+              .map(([path, label, color]) => (
+                <NavLink
+                  key={path}
+                  to={path}
+                  end={path === "/"}
+                  className="nav"
+                >
+                  <i className={"dot " + color} />
+                  {label}
+                </NavLink>
+              ))}
+          </div>
+        ))}
+      </aside>
+      <main className="main">
+        <header className="top">
+          <div>
+            <strong>{user.nama}</strong> <small>{user.role}</small>
+          </div>
+          <button onClick={logout}>Keluar</button>
+        </header>
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          {(["produk", "kebun", "pabrik", "users"] as const)
+            .filter((k) => k !== "users" || user.role === "admin")
+            .map((k) => (
+              <Route
+                key={k}
+                path={k === "users" ? "/pengguna" : "/" + k}
+                element={
+                  <Master
+                    key={k}
+                    kind={k}
+                    onUserChange={(u) => {
+                      if (u.id_user === user.id_user) {
+                        setUser(u);
+                        localStorage.setItem("kn_user", JSON.stringify(u));
+                      }
+                    }}
+                  />
+                }
+              />
+            ))}
+          {(["pembelian", "penjualan"] as const).map((k) => (
+            <Route
+              key={k}
+              path={"/" + k}
+              element={<Transactions key={k} kind={k} />}
+            />
+          ))}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
