@@ -4,7 +4,7 @@ Aplikasi pencatatan jual beli kopi dari kebun ke pabrik. Pembelian menambah stok
 
 ## Membuka revisi
 
-Ekstrak ZIP ke folder baru. Pada proyek lama, salin hanya file yang tercantum pada daftar perubahan di LAPORAN-QA.md jika ingin mempertahankan folder kerja yang ada. Pertahankan konfigurasi dan kredensial lokal. Tidak ada perubahan skema pada revisi ini.
+Ekstrak ZIP ke folder baru. Pada proyek lama, salin hanya file yang tercantum pada daftar perubahan di LAPORAN-QA.md jika ingin mempertahankan folder kerja yang ada. Pertahankan konfigurasi dan kredensial lokal. Revisi ini menambah migration `0002_sesuaikan_pdf` yang menyamakan database dengan rancangan PDF (kolom ID menjadi IDENTITY dan nilai DEFAULT di level database). Data tidak diubah.
 
 ## Menjalankan pada Windows
 
@@ -21,7 +21,7 @@ py -3.12 -m venv .venv
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ~~~
 
-Isi konfigurasi lokal dengan koneksi PostgreSQL, JWT secret, serta origin frontend yang sesuai. Pastikan nama database sudah benar. Untuk database baru yang masih kosong, jalankan migrasi awal. Lewati langkah migrasi jika database lama sudah berada di revisi 0001_initial.
+Isi konfigurasi lokal dengan koneksi PostgreSQL, JWT secret, serta origin frontend yang sesuai. Pastikan nama database sudah benar. Jalankan migrasi untuk database baru yang masih kosong maupun database lama yang masih di revisi 0001_initial. Migration 0002 aman diulang dan tidak mengubah data.
 
 ~~~powershell
 .\.venv\Scripts\python -m alembic upgrade head
