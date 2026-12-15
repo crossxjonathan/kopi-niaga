@@ -180,7 +180,6 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
           <button className="primary full" disabled={busy}>
             {busy ? "Memproses…" : register ? "Daftar" : "Masuk"}
           </button>
-          {(register || import.meta.env.DEV) && (
             <div className="auth-switch">
               <span>
                 {register ? "Sudah punya akun?" : "Belum punya akun?"}
@@ -194,7 +193,6 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
                 {register ? "Kembali ke masuk" : "Daftar akun"}
               </button>
             </div>
-          )}
         </form>
       </section>
     </div>
