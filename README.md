@@ -42,7 +42,7 @@ Di Linux atau macOS, gunakan `python3.12 -m venv .venv`, lalu `source .venv/bin/
 
 ## Akun dan data
 
-Gunakan akun lama jika tersedia. Pada database baru di mode development, menu **Daftar akun** tersedia melalui halaman Masuk saat frontend dijalankan dengan Vite dev. Akun pertama menjadi admin, akun berikutnya menjadi staf. Admin dapat mengelola pengguna melalui sidebar. Untuk mulai mencatat, masukkan produk, pemilik kebun dan pabrik. Produk baru memiliki stok awal 0 kg.
+Gunakan akun lama jika tersedia. Menu **Daftar akun** tersedia pada halaman Masuk di development dan production. Di development, akun pertama pada database kosong menjadi admin; di production semua pendaftaran mandiri menjadi staf. Gunakan akun admin yang sudah diprovisikan secara aman. Admin dapat mengelola pengguna melalui sidebar. Untuk mulai mencatat, masukkan produk, pemilik kebun dan pabrik. Produk baru memiliki stok awal 0 kg.
 
 ## Teknologi dan QA
 
