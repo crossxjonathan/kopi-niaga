@@ -32,8 +32,6 @@ def lock_user_registration(db: Session):
 def register(data: RegisterIn, db: Session = Depends(dbdep)):
     from app.config import settings
 
-    if settings.app_env != "development":
-        raise HTTPException(404, "Registrasi mandiri tidak tersedia")
     lock_user_registration(db)
     if (
         db.scalar(select(User.id_user).where(User.username == data.username))
@@ -45,7 +43,7 @@ def register(data: RegisterIn, db: Session = Depends(dbdep)):
         nama=data.nama,
         username=data.username,
         password=hash_password(data.password),
-        role="admin" if first_user else "staf",
+        role="admin" if first_user and settings.app_env == "development" else "staf",
     )
     try:
         db.add(user)
